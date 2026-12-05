@@ -182,6 +182,19 @@ test('virtual machines are listed by search at Home and in Apps only, with a ver
   assert.equal(verb('Running'), 'Virtual machine · Running · Open console');
 });
 
+test('a virtual machine the broker will not open points to virt-manager instead of promising a console', () => {
+  const state = recordedState();
+  const guest = machineState => list(Object.assign({}, state, {machines: [Object.assign({}, state.machines[0], {state: machineState})]}), 'root', 'guest')[0];
+  assert.equal(guest('Busy').comment, 'Virtual machine · Busy · Open console');
+  for (const machineState of ['Shutting down', 'Crashed', 'Suspended', 'Unknown', 'Something new']) {
+    const result = guest(machineState);
+    assert.equal(result.comment, 'Virtual machine · ' + machineState + ' · Check in virt-manager', machineState);
+    assert.ok(!/console/i.test(result.comment), machineState);
+    // The broker checks the state again when selected, so the Request stays the same.
+    assert.deepEqual(result.request, {type: 'vm-open', uri: 'qemu:///system', uuid: GUEST}, machineState);
+  }
+});
+
 test('a web address is listed first and only for http(s) addresses', () => {
   const state = recordedState();
   const [url] = list(state, 'root', 'https://example.com/path?a=1&b=2#part');

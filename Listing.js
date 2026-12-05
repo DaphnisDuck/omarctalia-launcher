@@ -133,7 +133,9 @@ function build(input, helpers) {
     for (var m = 0; m < machines.length; m++) {
       var machine = machines[m]
       if (!matches((machine.name + " virtual machine vm").toLowerCase())) continue
-      var verb = machine.state === "Stopped" ? "Start and open console" : machine.state === "Paused" ? "Resume and open console" : "Open console"
+      // Only states the broker opens promise a console; it checks the state again when selected.
+      var verb = machine.state === "Stopped" ? "Start and open console" : machine.state === "Paused" ? "Resume and open console"
+        : machine.state === "Running" || machine.state === "Busy" ? "Open console" : "Check in virt-manager"
       results.push({id: machine.id, kind: "vm", name: machine.name, uuid: machine.uuid, uri: machine.uri,
                     glyph: "▣", comment: "Virtual machine · " + machine.state + " · " + verb, order: 0})
     }
