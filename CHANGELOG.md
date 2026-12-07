@@ -1,3 +1,10 @@
+# 1.14.1 — Escape at a summoned menu (2026-12-07)
+
+The owner checked directly summoned menus and ordinary navigation on Omarchy 4.6.0-1 and reported no defects. Individual desktop checklist scenarios were not reported separately. This is not a claim of broader compatibility. Trusted rows are unchanged.
+
+- Escape at the menu a summon opened now closes the launcher, after the existing handling of insert mode and a typed search. In a menu entered below it, Escape goes back a level as before.
+- Ordinary navigation, from Home and through menus entered by hand, is unchanged.
+
 # 1.14.0 — Open a named menu from a summon (2026-12-07)
 
 Omarchy 4.6.0-1 is the target for focused qualification of this release. This is not a claim of complete compatibility or of finalized live desktop acceptance. Trusted rows are unchanged.

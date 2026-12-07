@@ -10,7 +10,7 @@ Navigate with arrow keys or optional modal vi bindings. Find your apps first, ac
 
 **App-first search.** Matching applications appear before menu commands and categories.
 
-Version **1.14.0** targets Omarchy **4.6.0-1** for focused qualification; this is not a claim of complete compatibility or of finalized live desktop acceptance. Version 1.13.1 was qualified on Omarchy **4.5.0-3** with Quickshell **0.3.2** and Qt **6.12.0**. Rows with commands that haven't been reviewed yet stay hidden; see `SECURITY.md`. Source: https://github.com/DaphnisDuck/omarctalia-launcher.
+Version **1.14.1** targets Omarchy **4.6.0-1** for focused qualification; this is not a claim of complete compatibility or of finalized live desktop acceptance. Version 1.13.1 was qualified on Omarchy **4.5.0-3** with Quickshell **0.3.2** and Qt **6.12.0**. Rows with commands that haven't been reviewed yet stay hidden; see `SECURITY.md`. Source: https://github.com/DaphnisDuck/omarctalia-launcher.
 
 ## Screenshots
 
@@ -63,7 +63,7 @@ omarchy-shell shell summon omarctalia.launcher '{"menu":"setup.default.dictation
 | `setup.default.dictation` | Dictation |
 | `trigger.capture.screenrecord` | Screen Recording |
 
-IDs are case-sensitive, and other fields are ignored. The menu opens as if you had entered it from Home: the search is cleared, the first row is selected, and vi controls start in normal mode. Back returns through each parent menu with the menu you came from selected. Summoning while the launcher is open switches it to the new menu in place. Nothing is run on open; a row runs only when you select it.
+IDs are case-sensitive, and other fields are ignored. The menu opens as if you had entered it from Home: the search is cleared, the first row is selected, and vi controls start in normal mode. Back returns through each parent menu with the menu you came from selected. Escape closes the launcher at the summoned menu, as in Omarchy's own menu, after leaving insert mode and clearing a search; in a menu opened from it, Escape goes back a level. Once Back has moved above the summoned menu, Escape works as usual. Summoning while the launcher is open switches it to the new menu in place. Nothing is run on open; a row runs only when you select it.
 
 The first summon after the shell starts may wait briefly for the menu to load. Later summons use the menu's current availability while its checks refresh, so a menu whose condition has only just become true may open Home; summon again to retry. A later summon replaces one still waiting, and closing the launcher or moving to another menu cancels it. If the payload is not JSON, names an unknown ID, or names a menu that is hidden, blocked or disabled, the launcher opens Home and shows a short notice in its status line and the shell log. An empty payload or `{}` opens Home as before.
 

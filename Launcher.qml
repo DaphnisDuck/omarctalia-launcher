@@ -20,7 +20,7 @@ Item {
     // The version of this code, shown in the header. Kept in the code rather than
     // read from manifest.json, so a shell still running an older cached copy
     // shows that copy's version. tests/model.test.cjs checks it matches manifest.json.
-    readonly property string version: "1.14.0"
+    readonly property string version: "1.14.1"
 
     property string omarchyPath: Quickshell.env("OMARCHY_PATH")
     property var shell: null
@@ -65,10 +65,11 @@ Item {
         pendingMenu = ""
         if (event.key === Qt.Key_Escape) {
             if (!event.isAutoRepeat) {
-                // Inside a menu: clear a typed search first, then go back a level.
+                // Inside a menu: clear a typed search first, then go back a level,
+                // except at the menu a summon opened, where Escape closes.
                 if (viModeEnabled && insertMode) setInsertMode(false)
                 else if (activeMenu !== "root" && searchField.text) searchField.text = ""
-                else if (activeMenu !== "root") goBack()
+                else if (activeMenu !== "root" && history.length !== summonDepth) goBack()
                 else close()
             }
         } else if (event.key === Qt.Key_Up) {
@@ -107,6 +108,10 @@ Item {
 
     property string activeMenu: "root"
     property var history: []
+    // The history depth of the menu a summon opened, where Escape closes the
+    // launcher; -1 for none. Counting depth keeps the same menu entered again
+    // below it a level of its own. Back above it, Home or closing clears it.
+    property int summonDepth: -1
     MenuCatalog {
         id: catalog
         appLibrary: root.appLibrary
@@ -127,6 +132,7 @@ Item {
         if (catalog.rowsLoaded && activeMenu !== "root" && !catalog.item(activeMenu)) {
             activeMenu = "root"
             history = []
+            summonDepth = -1
         }
         var previous = results[appList.currentIndex]
         var selectedId = previous ? previous.id : ""
@@ -161,6 +167,7 @@ Item {
         if (activeMenu === "root") return
         var previous = history.length ? history[history.length - 1] : {menu: "root", query: "", selected: ""}
         history = history.slice(0, -1)
+        if (history.length < summonDepth) summonDepth = -1
         insertMode = false
         activeMenu = previous.menu
         searchField.text = previous.query
@@ -268,6 +275,7 @@ Item {
             parent = path[i]
         }
         history = steps
+        summonDepth = steps.length
         insertMode = false
         activeMenu = id
         searchField.text = ""
@@ -282,6 +290,7 @@ Item {
         pendingMenu = ""
         insertMode = false
         history = []
+        summonDepth = -1
         activeMenu = "root"
         searchField.text = ""
         virtualMachines.refresh()
@@ -298,6 +307,7 @@ Item {
 
     function close() {
         pendingMenu = ""
+        summonDepth = -1
         opened = false
     }
 

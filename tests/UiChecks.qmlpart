@@ -399,6 +399,158 @@
             keyClick(Qt.Key_Escape)
             compare(root.opened, false)
         }
+        // Escape boundary (#19): a summoned menu is where Escape closes, as in
+        // Omarchy's own menu; below it, Escape still goes back a level.
+        function readyForKeys() {
+            searchField.forceActiveFocus()
+            wait(100)
+        }
+        function test_escape_closes_at_a_summoned_menu_after_insert_mode_and_search() {
+            var before = JSON.stringify(lastDispatch)
+            readyForKeys()
+            root.open('{"menu":"system"}')
+            compare(root.activeMenu, "system")
+            keyClick(Qt.Key_I)
+            compare(root.insertMode, true)
+            keyClick(Qt.Key_L)
+            keyClick(Qt.Key_Escape)
+            compare(root.insertMode, false)
+            compare(root.activeMenu, "system")
+            compare(searchField.text, "l")
+            keyClick(Qt.Key_Escape)
+            compare(searchField.text, "")
+            compare(root.activeMenu, "system")
+            verify(root.opened)
+            keyClick(Qt.Key_Escape)
+            compare(root.opened, false)
+            compare(JSON.stringify(lastDispatch), before)
+            // Without vi mode, the search is still cleared first.
+            root.viModeEnabled = false
+            root.open('{"menu":"setup.default.dictation"}')
+            readyForKeys()
+            keyClick(Qt.Key_V)
+            keyClick(Qt.Key_Escape)
+            compare(searchField.text, "")
+            verify(root.opened)
+            keyClick(Qt.Key_Escape)
+            compare(root.opened, false)
+            compare(JSON.stringify(lastDispatch), before)
+        }
+        function test_escape_below_a_summoned_menu_returns_to_it_then_closes() {
+            try {
+                // A link down to another menu, and one back to the summoned menu itself.
+                verify(catalog.acceptSource('{"system.learn":{"label":"Fixture Learn","target":"learn"},'
+                                            + '"system.again":{"label":"Fixture Again","target":"system"}}', true))
+                readyForKeys()
+                root.open('{"menu":"system"}')
+                appList.currentIndex = results.findIndex(function(e) { return e.id === "system.learn" })
+                compare(selectedId(), "system.learn")
+                keyClick(Qt.Key_Return)
+                compare(root.activeMenu, "learn")
+                keyClick(Qt.Key_Escape)
+                compare(root.activeMenu, "system")
+                compare(selectedId(), "system.learn")
+                verify(root.opened)
+                // The same menu reached again below the summon is a level of its own.
+                appList.currentIndex = results.findIndex(function(e) { return e.id === "system.again" })
+                compare(selectedId(), "system.again")
+                keyClick(Qt.Key_Return)
+                compare(root.activeMenu, "system")
+                keyClick(Qt.Key_Escape)
+                compare(root.activeMenu, "system")
+                compare(selectedId(), "system.again")
+                verify(root.opened)
+                keyClick(Qt.Key_Escape)
+                compare(root.opened, false)
+            } finally { catalog.acceptSource('{}', true) }
+        }
+        function test_back_above_a_summoned_menu_restores_ordinary_escape() {
+            readyForKeys()
+            root.open('{"menu":"trigger.capture.screenrecord"}')
+            // Explicit Back works at the boundary and leaves it behind.
+            keyClick(Qt.Key_H)
+            compare(root.activeMenu, "trigger.capture")
+            compare(selectedId(), "trigger.capture.screenrecord")
+            keyClick(Qt.Key_Escape)
+            compare(root.activeMenu, "trigger")
+            verify(root.opened)
+            // Entering the summoned menu again by hand is ordinary navigation.
+            root.enterMenu("trigger.capture")
+            root.enterMenu("trigger.capture.screenrecord")
+            keyClick(Qt.Key_Escape)
+            compare(root.activeMenu, "trigger.capture")
+            verify(root.opened)
+            // Alt+Left is Back too.
+            root.open('{"menu":"system"}')
+            keyClick(Qt.Key_Left, Qt.AltModifier)
+            compare(root.activeMenu, "root")
+            root.enterMenu("system")
+            keyClick(Qt.Key_Escape)
+            compare(root.activeMenu, "root")
+            verify(root.opened)
+        }
+        function test_retarget_moves_the_escape_boundary() {
+            readyForKeys()
+            root.open('{"menu":"trigger.capture.screenrecord"}')
+            root.open('{"menu":"system"}')
+            keyClick(Qt.Key_Escape)
+            compare(root.opened, false)
+            // A retarget after Back abandoned the old boundary sets a new one.
+            root.open('{"menu":"trigger.capture.screenrecord"}')
+            readyForKeys()
+            keyClick(Qt.Key_H)
+            compare(root.activeMenu, "trigger.capture")
+            root.open('{"menu":"setup.default.dictation"}')
+            readyForKeys()
+            keyClick(Qt.Key_Escape)
+            compare(root.opened, false)
+        }
+        function test_home_close_and_fallback_clear_the_escape_boundary() {
+            readyForKeys()
+            var reopenSystemAndEscape = function(message) {
+                root.enterMenu("system")
+                keyClick(Qt.Key_Escape)
+                compare(root.activeMenu, "root", message)
+                verify(root.opened, message)
+            }
+            // A later Home summon.
+            root.open('{"menu":"system"}')
+            root.open('{}')
+            reopenSystemAndEscape("Home summon")
+            // Closing, then an ordinary open.
+            root.open('{"menu":"system"}')
+            root.close()
+            root.open('{}')
+            readyForKeys()
+            reopenSystemAndEscape("close")
+            // An unknown target falls back to Home with its diagnostic.
+            root.open('{"menu":"system"}')
+            root.open('{"menu":"apps"}')
+            compare(root.activeMenu, "root")
+            verify(summonIssue().length > 0)
+            reopenSystemAndEscape("unknown target")
+            // An unavailable target, after the checks settle.
+            root.open('{"menu":"system"}')
+            try {
+                verify(catalog.acceptSource('{"setup":{"when":"true"}}', true))
+                root.open('{"menu":"setup.default.dictation"}')
+                catalog.answersRevision = catalog.menuRevision
+                compare(root.activeMenu, "root")
+                verify(summonIssue().length > 0)
+            } finally { catalog.acceptSource('{}', true) }
+            reopenSystemAndEscape("unavailable target")
+            // The catalog dropping the summoned menu sends the launcher Home.
+            root.open('{"menu":"system"}')
+            var saved = catalog.items
+            try {
+                var without = Object.assign({}, saved)
+                delete without.system
+                catalog.items = without
+                root.rebuild(false)
+                compare(root.activeMenu, "root")
+            } finally { catalog.items = saved }
+            reopenSystemAndEscape("catalog fallback")
+        }
         function test_version_in_header() {
             verify(root.version.length > 0)
             compare(headerText.text, "Omarctalia Launcher " + root.version + "  ·  NORMAL")
